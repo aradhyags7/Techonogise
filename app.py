@@ -20,7 +20,7 @@ from google.genai import types
 from pydantic import BaseModel
 
 from llm import generate
-from tools import create_ticket, list_tickets
+from tools import create_ticket, execute_tool, list_tickets
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -40,6 +40,7 @@ class TicketRequest(BaseModel):
     title: str
     description: str
     priority: str = "medium"
+    category: str = "other"
 
 
 def _to_contents(history: list[Turn]):
@@ -54,18 +55,32 @@ def _to_contents(history: list[Turn]):
 @app.post("/api/chat")
 def chat(req: ChatRequest):
     """One agent turn. Either a plain reply, or a ticket proposal to confirm."""
-    response = generate(_to_contents(req.history))
+    contents = _to_contents(req.history)
+    response = generate(contents)
 
     if response.function_calls:
-        args = dict(response.function_calls[0].args)
-        return {
-            "type": "proposal",
-            "proposal": {
-                "title": args.get("title", ""),
-                "description": args.get("description", ""),
-                "priority": args.get("priority", "medium"),
-            },
-        }
+        call = response.function_calls[0]
+        args = dict(call.args)
+        if call.name == "create_ticket":
+            return {
+                "type": "proposal",
+                "proposal": {
+                    "title": args.get("title", ""),
+                    "description": args.get("description", ""),
+                    "priority": args.get("priority", "medium"),
+                    "category": args.get("category", "other"),
+                },
+            }
+
+        result = execute_tool(call.name, args)
+        contents.append(response.candidates[0].content)
+        contents.append(
+            types.Content(
+                role="user",
+                parts=[types.Part.from_function_response(name=call.name, response=result)],
+            )
+        )
+        response = generate(contents)
 
     return {"type": "reply", "reply": response.text}
 
@@ -79,7 +94,7 @@ def get_tickets():
 @app.post("/api/tickets")
 def post_ticket(req: TicketRequest):
     """Confirmed by the user: actually save the ticket."""
-    return create_ticket(req.title, req.description, req.priority)
+    return create_ticket(req.title, req.description, req.priority, req.category)
 
 
 @app.get("/")

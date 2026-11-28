@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from tools import create_ticket
+from tools import check_service_status, create_ticket
 
 load_dotenv()
 
@@ -37,7 +37,7 @@ SYSTEM_INSTRUCTION = (
 # so we stay in control of when the ticket is actually created.
 config = types.GenerateContentConfig(
     system_instruction=SYSTEM_INSTRUCTION,
-    tools=[create_ticket],
+    tools=[create_ticket, check_service_status],
     automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
 )
 

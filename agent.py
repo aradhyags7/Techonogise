@@ -14,7 +14,7 @@ each step instead of it happening invisibly inside the library.
 from google.genai import types
 
 from llm import generate
-from tools import create_ticket
+from tools import create_ticket, execute_tool
 
 
 def run_tool_with_confirmation(function_call) -> dict:
@@ -24,6 +24,7 @@ def run_tool_with_confirmation(function_call) -> dict:
     print(f"    title       : {args.get('title')}")
     print(f"    description : {args.get('description')}")
     print(f"    priority    : {args.get('priority', 'medium')}")
+    print(f"    category    : {args.get('category', 'other')}")
 
     answer = input("  Create this ticket? (y/n): ").strip().lower()
     if answer != "y":
@@ -55,12 +56,15 @@ def main():
             # Keep the model's tool request in the conversation.
             history.append(response.candidates[0].content)
 
-            result = run_tool_with_confirmation(call)
+            if call.name == "create_ticket":
+                result = run_tool_with_confirmation(call)
+            else:
+                result = execute_tool(call.name, dict(call.args))
 
             # Hand the tool's result back so Gemini can write the final answer.
             history.append(
                 types.Content(
-                    role="tool",
+                    role="user",
                     parts=[types.Part.from_function_response(name=call.name, response=result)],
                 )
             )

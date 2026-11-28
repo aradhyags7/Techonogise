@@ -89,7 +89,8 @@
       padding: 10px;
       margin-bottom: 10px;
     }
-    .ticket .top { display: flex; justify-content: space-between; align-items: center; }
+    .ticket .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .ticket .badges { display: flex; gap: 6px; align-items: center; }
     .ticket .id { font-size: 12px; color: #94a3b8; }
     .ticket .title { font-weight: 600; font-size: 14px; margin: 2px 0; }
     .ticket .desc { font-size: 13px; color: #cbd5e1; }
@@ -97,6 +98,7 @@
     .pill.low { background: #334155; }
     .pill.medium { background: #a16207; }
     .pill.high { background: #b91c1c; }
+    .pill.category { background: #1e3a8a; color: #bfdbfe; }
     .empty { color: #64748b; font-size: 13px; padding: 8px; }
   </style>
 </head>
@@ -148,13 +150,18 @@
       card.className = "proposal";
       card.innerHTML = `
         <h3>The agent wants to create a ticket</h3>
-        <div class="row"><span class="label">Title</span>${proposal.title}</div>
-        <div class="row"><span class="label">Description</span>${proposal.description}</div>
-        <div class="row"><span class="label">Priority</span>${proposal.priority}</div>
+        <div class="row"><span class="label">Title</span><span class="val-title"></span></div>
+        <div class="row"><span class="label">Description</span><span class="val-desc"></span></div>
+        <div class="row"><span class="label">Priority</span><span class="val-priority"></span></div>
+        <div class="row"><span class="label">Category</span><span class="pill category val-category"></span></div>
         <div class="actions">
           <button class="confirm">Create ticket</button>
           <button class="secondary cancel">Cancel</button>
         </div>`;
+      card.querySelector(".val-title").textContent = proposal.title || "";
+      card.querySelector(".val-desc").textContent = proposal.description || "";
+      card.querySelector(".val-priority").textContent = proposal.priority || "medium";
+      card.querySelector(".val-category").textContent = proposal.category || "other";
       messagesEl.appendChild(card);
       messagesEl.scrollTop = messagesEl.scrollHeight;
 
@@ -218,15 +225,24 @@
       }
       ticketsEl.innerHTML = "";
       tickets.slice().reverse().forEach(t => {
+        const category = t.category || "other";
+        const priority = t.priority || "medium";
         const el = document.createElement("div");
         el.className = "ticket";
         el.innerHTML = `
           <div class="top">
             <span class="id">#${t.id} &middot; ${t.status}</span>
-            <span class="pill ${t.priority}">${t.priority}</span>
+            <span class="badges">
+              <span class="pill category"></span>
+              <span class="pill"></span>
+            </span>
           </div>
           <div class="title"></div>
           <div class="desc"></div>`;
+        el.querySelector(".pill.category").textContent = category;
+        const priorityEl = el.querySelector(".badges .pill:last-child");
+        priorityEl.classList.add(priority);
+        priorityEl.textContent = priority;
         el.querySelector(".title").textContent = t.title;
         el.querySelector(".desc").textContent = t.description;
         ticketsEl.appendChild(el);
